@@ -101,3 +101,9 @@ class FormCatalog:
     def missing_pictures(self) -> list[str]:
         """Keys that have a description but no picture yet."""
         return sorted(set(self._descriptions) - set(self._pictures))
+
+    def picture_path(self, filename: str) -> Path | None:
+        """The file for a picture's exact file name, or None. Only listed pictures are served."""
+        if filename in set(self._pictures.values()):
+            return self._directory / filename
+        return None

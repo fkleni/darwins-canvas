@@ -1,7 +1,9 @@
-from fastapi import FastAPI
+"""Entry point:  python -m uvicorn app.main:app --reload"""
 
-app = FastAPI(title="Darwin's Canvas")
+from dotenv import load_dotenv
 
-@app.get("/health")
-def health():
-    return {"status": "ok"}
+load_dotenv()
+
+from app.api.factory import create_app  # noqa: E402
+
+app = create_app()

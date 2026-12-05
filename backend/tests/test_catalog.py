@@ -144,3 +144,13 @@ def test_every_preset_event_leads_to_a_picture_in_the_shipped_catalog(event_id):
     catalog = FormCatalog.load(SHIPPED)
     child = evolve(DEFAULT_SPECIES.founder(), EVENTS[event_id], random.Random(0))
     assert catalog.resolve(child).image
+
+def test_a_listed_picture_has_a_path(tmp_path):
+    catalog = FormCatalog.load(full_folder(tmp_path, ["base.jpg"]))
+    assert catalog.picture_path("base.jpg") == tmp_path / "base.jpg"
+
+
+@pytest.mark.parametrize("name", ["forms.json", "../base.jpg", "nothing.jpg"])
+def test_only_listed_pictures_have_a_path(tmp_path, name):
+    catalog = FormCatalog.load(full_folder(tmp_path, ["base.jpg"]))
+    assert catalog.picture_path(name) is None

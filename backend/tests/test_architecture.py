@@ -1,17 +1,19 @@
 from pathlib import Path
 
-SIM_DIR = Path(__file__).parent.parent / "app" / "sim"
-HIGHER_LAYERS = ("app.ai", "app.catalog", "app.db")
+APP_DIR = Path(__file__).parent.parent / "app"
+
+# Each package may only use the layers below it: sim < ai/catalog < db < service < api.
+# Every entry lists what a package must NOT mention.
+FORBIDDEN = {
+    "sim": ("app.ai", "app.catalog", "app.db", "app.service", "app.api"),
+    "ai": ("app.db", "app.service", "app.api"),
+    "db": ("app.service", "app.api"),
+}
 
 
-def test_the_simulation_never_imports_the_layers_above_it():
-    for path in SIM_DIR.glob("*.py"):
-        text = path.read_text(encoding="utf-8")
-        for layer in HIGHER_LAYERS:
-            assert layer not in text, f"{path.name} mentions {layer}"
-
-AI_DIR = Path(__file__).parent.parent / "app" / "ai"
-
-def test_the_ai_layer_never_imports_the_database():
-    for path in AI_DIR.glob("*.py"):
-        assert "app.db" not in path.read_text(encoding="utf-8"), path.name
+def test_no_layer_reaches_up_into_a_layer_above_it():
+    for package, forbidden in FORBIDDEN.items():
+        for path in (APP_DIR / package).glob("*.py"):
+            text = path.read_text(encoding="utf-8")
+            for layer in forbidden:
+                assert layer not in text, f"{package}/{path.name} mentions {layer}"
