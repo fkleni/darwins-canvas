@@ -1,9 +1,9 @@
 """Turning internal records into API responses."""
 
-from app.api.schemas import CreatureView, MutationView
+from app.api.schemas import CreatureView, MutationView, PhysiologyView
 from app.catalog import FormCatalog
 from app.db.records import CreatureRecord
-from app.sim.physiology import LEVEL_NAMES
+from app.sim.physiology import LEVEL_NAMES, TRAITS
 from app.sim.profile import BASE_KEY
 
 
@@ -18,6 +18,16 @@ def creature_view(record: CreatureRecord, catalog: FormCatalog) -> CreatureView:
         traits = list(record.chronicle.traits)
     else:
         traits = []
+
+    physiology = [
+        PhysiologyView(
+            trait=trait,
+            level=getattr(creature.physiology, trait),
+            label=LEVEL_NAMES[getattr(creature.physiology, trait)],
+        )
+        for trait in TRAITS
+    ]
+
     return CreatureView(
         id=record.id,
         parent_id=record.parent_id,
@@ -29,6 +39,7 @@ def creature_view(record: CreatureRecord, catalog: FormCatalog) -> CreatureView:
         image_url=f"/images/{form.image}",
         traits=traits,
         lineage_traits=list(record.chronicle.traits),
+        physiology=physiology,
         description=None if narration is None else narration.description,
         story=None if narration is None else narration.story,
         story_pending=record.story_pending,

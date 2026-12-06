@@ -278,3 +278,12 @@ def test_reading_is_never_rate_limited():
     lineage = start(client)
     for _ in range(30):
         assert client.get(f"/lineages/{lineage['id']}", headers=HEADERS).status_code == 200
+
+def test_a_creature_exposes_its_inner_traits_as_levels():
+    client, _ = make_client()
+    founder = start(client)["creatures"][0]
+    assert {item["trait"] for item in founder["physiology"]} == {
+        "bone_density", "cellular_repair", "metabolic_rate",
+        "lung_efficiency", "water_retention", "night_vision",
+    }
+    assert all(item["level"] == 2 and item["label"] == "average" for item in founder["physiology"])

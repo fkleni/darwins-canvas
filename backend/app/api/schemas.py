@@ -22,6 +22,10 @@ class MutationView(BaseModel):
     new: str
     adaptive: bool
 
+class PhysiologyView(BaseModel):
+    trait: str
+    level: int  # 0 (very low) to 4 (very high)
+    label: str
 
 class CreatureView(BaseModel):
     id: str
@@ -42,6 +46,7 @@ class CreatureView(BaseModel):
     world: dict[str, float]
     adapted_to: dict[str, float]
     mutation: MutationView | None
+    physiology: list[PhysiologyView]
 
 
 class LineageSummary(BaseModel):
