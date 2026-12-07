@@ -1,3 +1,37 @@
+:root {
+  --bg: #0b0d0c;
+  --panel: #121614;
+  --panel-raised: #1a201d;
+  --line: #2a312d;
+  --text: #d8d4c8;
+  --muted: #8d9189;
+  --accent: #c9a96a; /* aged brass */
+  --accent-soft: rgba(201, 169, 106, 0.14);
+  --danger: #b5503f;
+
+  color-scheme: dark;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
 body {
   margin: 0;
+  color: var(--text);
+  background: radial-gradient(ellipse at 50% 0%, #161c19 0%, var(--bg) 60%);
+}
+
+button {
+  font: inherit;
+  color: inherit;
 }

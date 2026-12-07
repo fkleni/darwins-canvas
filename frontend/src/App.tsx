@@ -1,46 +1,53 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import "./App.css";
 import { ApiClient } from "./api/client";
-import type { Lineage } from "./api/types";
+import { CardPanel } from "./components/CardPanel";
+import { EventDock } from "./components/EventDock";
+import { Header } from "./components/Header";
+import { TreePanel } from "./components/TreePanel";
 import { API_URL } from "./config";
 import { getSessionId } from "./session";
+import { useLineage } from "./useLineage";
 
 export default function App() {
-  const sessionId = useMemo(() => getSessionId(), []);
-  const client = useMemo(() => new ApiClient(API_URL, sessionId), [sessionId]);
-  const [lineage, setLineage] = useState<Lineage | null>(null);
-  const [message, setMessage] = useState("Not connected yet.");
+  const client = useMemo(() => new ApiClient(API_URL, getSessionId()), []);
+  const { state, busy, notice, startNew, select, retry, dismissNotice } = useLineage(client);
 
-  async function connect() {
-    try {
-      const events = await client.events();
-      setMessage(`Connected: ${events.presets.length} preset events, ${events.parameters.length} sliders.`);
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Something went wrong.");
-    }
-  }
+  const creatures = state.phase === "ready" ? state.lineage.creatures : [];
+  const selected =
+    state.phase === "ready"
+      ? (creatures.find((creature) => creature.id === state.selectedId) ?? creatures[0])
+      : undefined;
 
-  async function start() {
-    try {
-      setLineage(await client.startLineage());
-      setMessage("Lineage started.");
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Something went wrong.");
-    }
-  }
-
-  const founder = lineage?.creatures[0];
   return (
-    <main style={{ fontFamily: "system-ui", padding: "1rem", color: "#ddd", background: "#111", minHeight: "100vh" }}>
-      <h1>Darwin's Canvas: connection check</h1>
-      <p>Session: {sessionId}</p>
-      <button onClick={connect}>Check the server</button> <button onClick={start}>Start a lineage</button>
-      <p>{message}</p>
-      {founder && (
-        <figure>
-          <img src={client.imageUrl(founder.image_url)} alt={founder.name} width={256} />
-          <figcaption>{founder.name}</figcaption>
-        </figure>
+    <div className="app">
+      <Header busy={busy} onNewUniverse={startNew} />
+      {notice !== null && (
+        <div className="notice" role="alert">
+          <span>{notice}</span>
+          <button className="notice-close" onClick={dismissNotice} aria-label="Dismiss">
+            ×
+          </button>
+        </div>
       )}
-    </main>
+      <main className="workspace">
+        {state.phase === "loading" && <p className="status-line">Opening the archive…</p>}
+        {state.phase === "error" && (
+          <div className="status-line">
+            <p>{state.message}</p>
+            <button className="button" onClick={retry}>
+              Try again
+            </button>
+          </div>
+        )}
+        {state.phase === "ready" && selected !== undefined && (
+          <>
+            <TreePanel creatures={creatures} selectedId={selected.id} onSelect={select} />
+            <CardPanel creature={selected} imageUrl={client.imageUrl(selected.image_url)} />
+          </>
+        )}
+      </main>
+      <EventDock />
+    </div>
   );
 }
