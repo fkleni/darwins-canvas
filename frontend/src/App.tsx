@@ -8,16 +8,22 @@ import { TreePanel } from "./components/TreePanel";
 import { API_URL } from "./config";
 import { getSessionId } from "./session";
 import { useLineage } from "./useLineage";
+import { useEventsInfo } from "./useEventsInfo";
 
 export default function App() {
   const client = useMemo(() => new ApiClient(API_URL, getSessionId()), []);
   const { state, busy, notice, startNew, select, retry, dismissNotice } = useLineage(client);
+  const eventsInfo = useEventsInfo(client);
 
   const creatures = state.phase === "ready" ? state.lineage.creatures : [];
   const selected =
     state.phase === "ready"
       ? (creatures.find((creature) => creature.id === state.selectedId) ?? creatures[0])
       : undefined;
+  const parent =
+    selected === undefined || selected.parent_id === null
+      ? null
+      : (creatures.find((creature) => creature.id === selected.parent_id) ?? null);
 
   return (
     <div className="app">
@@ -43,7 +49,11 @@ export default function App() {
         {state.phase === "ready" && selected !== undefined && (
           <>
             <TreePanel creatures={creatures} selectedId={selected.id} onSelect={select} />
-            <CardPanel creature={selected} imageUrl={client.imageUrl(selected.image_url)} />
+            <CardPanel
+            creature={selected}
+            parent={parent}
+            parameters={eventsInfo?.parameters ?? []}
+            imageUrl={client.imageUrl(selected.image_url)} />
           </>
         )}
       </main>
