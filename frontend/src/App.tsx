@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import "./App.css";
 import { ApiClient } from "./api/client";
 import { CardPanel } from "./components/CardPanel";
@@ -14,6 +14,7 @@ export default function App() {
   const client = useMemo(() => new ApiClient(API_URL, getSessionId()), []);
   const { state, busy, notice, startNew, select, retry, dismissNotice } = useLineage(client);
   const eventsInfo = useEventsInfo(client);
+  const imageUrlFor = useCallback((path: string) => client.imageUrl(path), [client]);
 
   const creatures = state.phase === "ready" ? state.lineage.creatures : [];
   const selected =
@@ -48,7 +49,12 @@ export default function App() {
         )}
         {state.phase === "ready" && selected !== undefined && (
           <>
-            <TreePanel creatures={creatures} selectedId={selected.id} onSelect={select} />
+            <TreePanel
+              creatures={creatures}
+              selectedId={selected.id}
+              imageUrl={imageUrlFor}
+              onSelect={select}
+            />
             <CardPanel
             creature={selected}
             parent={parent}

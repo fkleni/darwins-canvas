@@ -89,51 +89,6 @@
   font-size: 0.9rem;
 }
 
-/* --- lineage list (replaced by the real tree in step 4) --- */
-.tree-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.tree-item {
-  display: flex;
-  gap: 0.75rem;
-  align-items: baseline;
-  width: 100%;
-  padding: 0.4rem 0.6rem;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 2px;
-  text-align: left;
-  cursor: pointer;
-}
-
-.tree-item:hover {
-  background: var(--panel-raised);
-}
-
-.tree-item.selected {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-
-.generation {
-  min-width: 4rem;
-  font-size: 0.75rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-.tag {
-  margin-left: auto;
-  font-size: 0.7rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--danger);
-}
-
 /* --- dock --- */
 .dock {
   padding: 0.75rem 1.25rem;
@@ -320,4 +275,96 @@
   margin: 0;
   font-style: italic;
   color: var(--muted);
+}
+
+/* --- evolution tree --- */
+.tree-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.tree-canvas {
+  flex: 1;
+  min-height: 320px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: #0e1210;
+}
+
+.tree-canvas .react-flow {
+  background: transparent;
+}
+
+.tree-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px;
+  background: var(--panel-raised);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  text-align: center;
+  cursor: pointer;
+  transition: opacity 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+
+.tree-node img {
+  width: 96px;
+  height: 96px;
+  object-fit: cover;
+  border: 1px solid var(--line);
+}
+
+.tree-node.faded {
+  opacity: 0.5;
+}
+
+.tree-node.on-path {
+  border-color: var(--accent);
+}
+
+.tree-node.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 14px rgba(201, 169, 106, 0.45);
+}
+
+.tree-node.extinct img {
+  filter: sepia(0.85) brightness(0.85);
+}
+
+.tree-node.extinct .tree-node-name {
+  color: #b9a88a;
+}
+
+.tree-node-gen {
+  font-size: 0.65rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.tree-node-name {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.8rem;
+  line-height: 1.2;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.tree-handle {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.react-flow__edge.edge-faded .react-flow__edge-path {
+  stroke: #3a443f;
+  stroke-width: 1.5;
+}
+
+.react-flow__edge.edge-path .react-flow__edge-path {
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  filter: drop-shadow(0 0 4px rgba(201, 169, 106, 0.7));
 }
