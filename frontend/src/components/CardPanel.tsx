@@ -9,9 +9,9 @@ interface CardPanelProps {
   imageUrl: string;
 }
 
-function Arrow({ direction }: { direction: Direction }) {
+function Arrow({ direction, tone }: { direction: Direction; tone?: "neutral" }) {
   return (
-    <span className={`arrow ${direction}`} title={direction === "up" ? "increased" : "decreased"}>
+    <span className={`arrow ${direction} ${tone ?? ""}`} title={direction === "up" ? "increased" : "decreased"}>
       {direction === "up" ? "▲" : "▼"}
     </span>
   );
@@ -93,13 +93,13 @@ export function CardPanel({ creature, parent, parameters, imageUrl }: CardPanelP
             {diff.adaptations.map((change) => (
               <li key={change.parameter.name}>
                 {humanize(change.parameter.name)} tuned {formatValue(change.parameter, change.from)} →{" "}
-                {formatValue(change.parameter, change.to)} <Arrow direction={change.direction} />
+                {formatValue(change.parameter, change.to)} <Arrow direction={change.direction} tone="neutral" />
               </li>
             ))}
             {diff.physiology.map((change) => (
               <li key={change.trait}>
                 {humanize(change.trait)}: {change.from.label} → {change.to.label}{" "}
-                <Arrow direction={change.direction} />
+                <Arrow direction={change.direction} tone="neutral" />
                 {mutation !== null && mutation.trait === change.trait && (
                   <span className="muted">
                     {" "}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Lineage, LineageSummary } from "./api/types";
-import { initialSelection, openOrStartLineage, type LineageSource } from "./game";
+import { initialSelection, openOrStartLineage, evolveBlockedReason, type LineageSource } from "./game";
 import { makeCreature, makeLineage } from "./test-data";
 
 function makeSource(existing: LineageSummary[], lineages: Lineage[], started: Lineage) {
@@ -72,5 +72,19 @@ describe("initialSelection", () => {
 
   it("refuses a lineage with no creatures", () => {
     expect(() => initialSelection(makeLineage("empty"))).toThrow();
+  });
+});
+
+describe("evolveBlockedReason", () => {
+  it("allows a living creature", () => {
+    expect(evolveBlockedReason(makeCreature("a"))).toBeNull();
+  });
+
+  it("blocks an extinct creature", () => {
+    expect(evolveBlockedReason(makeCreature("a", { status: "extinct" }))).toMatch(/died out/);
+  });
+
+  it("blocks a creature that waits for its story", () => {
+    expect(evolveBlockedReason(makeCreature("a", { story_pending: true }))).toMatch(/story/);
   });
 });

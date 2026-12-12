@@ -161,3 +161,7 @@ def test_the_mutation_line_names_the_trait_the_levels_and_the_cause():
     fell = Mutation(trait="night_vision", old=2, new=1, adaptive=False)
     assert describe_mutation(rose) == "bone density rose from average to high (driven by the event)"
     assert describe_mutation(fell) == "night vision fell from average to low (random drift)"
+
+def test_the_narrator_is_told_the_inner_mutation_never_decides_survival():
+    chronicle, child, event = make_case()
+    assert "has no effect on survival" in build_narration_prompt(chronicle, child, event, FORM)

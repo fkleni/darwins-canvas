@@ -89,11 +89,122 @@
   font-size: 0.9rem;
 }
 
-/* --- dock --- */
+/* --- event dock --- */
 .dock {
-  padding: 0.75rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.5rem 1.25rem 0.75rem;
   border-top: 1px solid var(--line);
   background: var(--panel);
+}
+
+.dock-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.dock-toggle {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  font-size: 0.75rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.dock-target {
+  margin-left: auto;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.chip {
+  padding: 0.2rem 0.75rem;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.chip:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.chip.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.dock-controls {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) auto;
+  gap: 1rem;
+  align-items: end;
+}
+
+.slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.slider-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+
+.slider-row output {
+  font-size: 0.85rem;
+}
+
+.slider-row output.changed {
+  color: var(--accent);
+}
+
+.slider-row input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.dock-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  align-items: stretch;
+}
+
+.dock-clear {
+  background: transparent;
+  border: 0;
+  font-size: 0.75rem;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.dock-note {
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+@media (max-width: 1100px) {
+  .dock-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 /* --- notice --- */
@@ -229,6 +340,10 @@
 
 .arrow.down {
   color: var(--danger);
+}
+
+.arrow.neutral {
+  color: var(--muted);
 }
 
 .event-line {
@@ -367,4 +482,8 @@
   stroke: var(--accent);
   stroke-width: 2.5;
   filter: drop-shadow(0 0 4px rgba(201, 169, 106, 0.7));
+}
+
+.card.fossil .gauge-fill {
+  background: var(--danger);
 }

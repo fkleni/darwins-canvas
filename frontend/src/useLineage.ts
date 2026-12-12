@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ApiClient } from "./api/client";
-import type { Lineage } from "./api/types";
+import { ApiError, type ApiClient } from "./api/client";
+import type { EvolveRequest, Lineage } from "./api/types";
 import { initialSelection, openOrStartLineage } from "./game";
 
 export type LineageState =
@@ -9,6 +9,9 @@ export type LineageState =
   | { phase: "ready"; lineage: Lineage; selectedId: string };
 
 function describe(error: unknown): string {
+  if (error instanceof ApiError && error.retryAfter !== null) {
+    return `${error.message} (try again in ${error.retryAfter}s)`;
+  }
   return error instanceof Error ? error.message : "Something went wrong.";
 }
 
@@ -67,7 +70,30 @@ export function useLineage(client: ApiClient) {
     );
   }, []);
 
+  const evolve = useCallback(
+    async (creatureId: string, request: EvolveRequest) => {
+      setBusy(true);
+      try {
+        const child = await client.evolve(creatureId, request);
+        setState((previous) =>
+          previous.phase === "ready"
+            ? {
+                phase: "ready",
+                lineage: { ...previous.lineage, creatures: [...previous.lineage.creatures, child] },
+                selectedId: child.id,
+              }
+            : previous,
+        );
+      } catch (error) {
+        setNotice(describe(error));
+      } finally {
+        setBusy(false);
+      }
+    },
+    [client],
+  );
+
   const dismissNotice = useCallback(() => setNotice(null), []);
 
-  return { state, busy, notice, startNew, select, retry, dismissNotice };
+  return { state, busy, notice, startNew, select, retry, dismissNotice, evolve }; 
 }

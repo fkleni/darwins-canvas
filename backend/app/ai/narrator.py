@@ -33,6 +33,7 @@ RULES = """\
 RULES
 - The simulation verdict is final. Never contradict the score or the status.
 - The event above is the only cause of change. Invent no other disasters or causes.
+- The inner mutation is flavour: it has no effect on survival. Never present it as a cause of the outcome, least of all of extinction.
 - Describe biology only: no clothing, tools, technology or human society.
 - The card picture is fixed and you cannot see it. Never contradict its description, and \
 never mention colours of skin, eyes or hair, or any visible feature the description does not state.

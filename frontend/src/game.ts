@@ -21,3 +21,10 @@ export function initialSelection(lineage: Lineage): Creature {
   if (last === undefined) throw new Error("a lineage always has at least its founder");
   return last;
 }
+
+/** Why this creature cannot be evolved right now, or null when it can. */
+export function evolveBlockedReason(creature: Creature): string | null {
+  if (creature.status === "extinct") return "This lineage has died out and cannot evolve.";
+  if (creature.story_pending) return "This specimen is still waiting for its story.";
+  return null;
+}

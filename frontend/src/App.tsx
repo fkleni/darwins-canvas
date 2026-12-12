@@ -12,7 +12,7 @@ import { useEventsInfo } from "./useEventsInfo";
 
 export default function App() {
   const client = useMemo(() => new ApiClient(API_URL, getSessionId()), []);
-  const { state, busy, notice, startNew, select, retry, dismissNotice } = useLineage(client);
+  const { state, busy, notice, startNew, select, retry, dismissNotice, evolve } = useLineage(client);
   const eventsInfo = useEventsInfo(client);
   const imageUrlFor = useCallback((path: string) => client.imageUrl(path), [client]);
 
@@ -63,7 +63,14 @@ export default function App() {
           </>
         )}
       </main>
-      <EventDock />
+      <EventDock
+        info={eventsInfo}
+        target={selected ?? null}
+        busy={busy}
+        onEvolve={(request) => {
+          if (selected !== undefined) void evolve(selected.id, request);
+        }}
+      />
     </div>
   );
 }
