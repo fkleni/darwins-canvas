@@ -9,6 +9,7 @@ export type CreatureNodeData = {
   imageUrl: string;
   onPath: boolean; // on the way from the founder to the selected creature
   selected: boolean;
+  storyPending: boolean;
 };
 
 export type CreatureNode = Node<CreatureNodeData, "creature">;
@@ -28,11 +29,13 @@ export function CreatureNodeView({ data }: NodeProps<CreatureNode>) {
         className={classes.join(" ")}
         style={{ width: NODE_WIDTH, height: NODE_HEIGHT }}
         aria-pressed={data.selected}
-        aria-label={`Generation ${data.depth}: ${data.name}${extinct ? " (extinct)" : ""}`}
+        aria-label={`Generation ${data.depth}: ${data.name}${extinct ? " (extinct)" : ""}${data.storyPending ? " (story pending)" : ""}`}
       >
         <img src={data.imageUrl} alt="" draggable={false} />
         <span className="tree-node-gen">
           Gen {data.depth}
+          {extinct ? " ☠" : ""}
+          {data.storyPending ? " …" : ""}
           {extinct ? " ☠" : ""}
         </span>
         <span className="tree-node-name">{data.name}</span>

@@ -1,18 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiError, type ApiClient } from "./api/client";
+import type { ApiClient } from "./api/client";
 import type { EvolveRequest, Lineage } from "./api/types";
-import { initialSelection, openOrStartLineage } from "./game";
+import { cooldownSeconds, describeError, STORY_PENDING_NOTICE } from "./feedback";
+import { appendCreature, initialSelection, openOrStartLineage, replaceCreature } from "./game";
 
 export type LineageState =
   | { phase: "loading" }
   | { phase: "error"; message: string }
   | { phase: "ready"; lineage: Lineage; selectedId: string };
 
-function describe(error: unknown): string {
-  if (error instanceof ApiError && error.retryAfter !== null) {
-    return `${error.message} (try again in ${error.retryAfter}s)`;
-  }
-  return error instanceof Error ? error.message : "Something went wrong.";
+export type Activity = "starting" | "evolving" | "narrating";
+
+export interface Notice {
+  text: string;
+  tone: "error" | "info";
 }
 
 function ready(lineage: Lineage): LineageState {
@@ -21,10 +22,12 @@ function ready(lineage: Lineage): LineageState {
 
 export function useLineage(client: ApiClient) {
   const [state, setState] = useState<LineageState>({ phase: "loading" });
-  const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [activity, setActivity] = useState<Activity | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [cooldownUntil, setCooldownUntil] = useState<number | null>(null);
   const [attempt, setAttempt] = useState(0);
   const shared = useRef<{ attempt: number; promise: Promise<Lineage> } | null>(null);
+  const working = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -40,7 +43,7 @@ export function useLineage(client: ApiClient) {
         if (!cancelled) setState(ready(lineage));
       },
       (error: unknown) => {
-        if (!cancelled) setState({ phase: "error", message: describe(error) });
+        if (!cancelled) setState({ phase: "error", message: describeError(error) });
       },
     );
     return () => {
@@ -53,16 +56,60 @@ export function useLineage(client: ApiClient) {
     setAttempt((value) => value + 1);
   }, []);
 
-  const startNew = useCallback(async () => {
-    setBusy(true);
+  // Runs one action at a time. The ref is a lock that works instantly, unlike state, which
+  // only changes on the next render (two quick clicks would both slip through).
+  const run = useCallback(async (kind: Activity, work: () => Promise<void>) => {
+    if (working.current) return;
+    working.current = true;
+    setActivity(kind);
     try {
-      setState(ready(await client.startLineage()));
+      await work();
     } catch (error) {
-      setNotice(describe(error));
+      setNotice({ text: describeError(error), tone: "error" });
+      const wait = cooldownSeconds(error);
+      if (wait !== null) setCooldownUntil(Date.now() + wait * 1000);
     } finally {
-      setBusy(false);
+      working.current = false;
+      setActivity(null);
     }
-  }, [client]);
+  }, []);
+
+  const startNew = useCallback(
+    () =>
+      run("starting", async () => {
+        setState(ready(await client.startLineage()));
+        setNotice(null);
+      }),
+    [client, run],
+  );
+
+  const evolve = useCallback(
+    (creatureId: string, request: EvolveRequest) =>
+      run("evolving", async () => {
+        const child = await client.evolve(creatureId, request);
+        setState((previous) =>
+          previous.phase === "ready"
+            ? { phase: "ready", lineage: appendCreature(previous.lineage, child), selectedId: child.id }
+            : previous,
+        );
+        if (child.story_pending) setNotice({ text: STORY_PENDING_NOTICE, tone: "info" });
+      }),
+    [client, run],
+  );
+
+  const retryStory = useCallback(
+    (creatureId: string) =>
+      run("narrating", async () => {
+        const creature = await client.retryStory(creatureId);
+        setState((previous) =>
+          previous.phase === "ready"
+            ? { ...previous, lineage: replaceCreature(previous.lineage, creature) }
+            : previous,
+        );
+        setNotice((previous) => (previous?.tone === "info" ? null : previous));
+      }),
+    [client, run],
+  );
 
   const select = useCallback((creatureId: string) => {
     setState((previous) =>
@@ -70,30 +117,10 @@ export function useLineage(client: ApiClient) {
     );
   }, []);
 
-  const evolve = useCallback(
-    async (creatureId: string, request: EvolveRequest) => {
-      setBusy(true);
-      try {
-        const child = await client.evolve(creatureId, request);
-        setState((previous) =>
-          previous.phase === "ready"
-            ? {
-                phase: "ready",
-                lineage: { ...previous.lineage, creatures: [...previous.lineage.creatures, child] },
-                selectedId: child.id,
-              }
-            : previous,
-        );
-      } catch (error) {
-        setNotice(describe(error));
-      } finally {
-        setBusy(false);
-      }
-    },
-    [client],
-  );
-
   const dismissNotice = useCallback(() => setNotice(null), []);
 
-  return { state, busy, notice, startNew, select, retry, dismissNotice, evolve }; 
+  return {
+    state, activity, notice, cooldownUntil,
+    startNew, evolve, retryStory, select, retry, dismissNotice,
+  };
 }

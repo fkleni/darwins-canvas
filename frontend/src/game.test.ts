@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Lineage, LineageSummary } from "./api/types";
-import { initialSelection, openOrStartLineage, evolveBlockedReason, type LineageSource } from "./game";
+import { initialSelection, openOrStartLineage, evolveBlockedReason, type LineageSource, appendCreature, replaceCreature } from "./game";
 import { makeCreature, makeLineage } from "./test-data";
 
 function makeSource(existing: LineageSummary[], lineages: Lineage[], started: Lineage) {
@@ -86,5 +86,28 @@ describe("evolveBlockedReason", () => {
 
   it("blocks a creature that waits for its story", () => {
     expect(evolveBlockedReason(makeCreature("a", { story_pending: true }))).toMatch(/story/);
+  });
+});
+
+describe("appendCreature and replaceCreature", () => {
+  const root = makeCreature("root");
+  const child = makeCreature("child", { parent_id: "root" });
+
+  it("adds a creature at the end without touching the original", () => {
+    const original = makeLineage("l", root);
+    const grown = appendCreature(original, child);
+    expect(grown.creatures.map((creature) => creature.id)).toEqual(["root", "child"]);
+    expect(original.creatures).toHaveLength(1);
+  });
+
+  it("replaces only the creature with the same id, keeping the order", () => {
+    const updated = makeCreature("child", { parent_id: "root", name: "Told" });
+    const result = replaceCreature(makeLineage("l", root, child), updated);
+    expect(result.creatures.map((creature) => creature.name)).toEqual([root.name, "Told"]);
+  });
+
+  it("changes nothing for an unknown id", () => {
+    const lineage = makeLineage("l", root);
+    expect(replaceCreature(lineage, makeCreature("ghost")).creatures).toEqual(lineage.creatures);
   });
 });

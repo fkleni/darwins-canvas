@@ -10,7 +10,6 @@
   align-items: center;
   justify-content: space-between;
   padding: 0.75rem 1.25rem;
-  border-bottom: 1px solid var(--line);
 }
 
 .title {
@@ -486,4 +485,55 @@
 
 .card.fossil .gauge-fill {
   background: var(--danger);
+}
+
+/* --- activity bar, notices, story action --- */
+.header-wrap {
+  border-bottom: 1px solid var(--line);
+}
+
+.activity {
+  position: relative;
+  padding: 0.3rem 1.25rem;
+  overflow: hidden;
+  font-size: 0.8rem;
+  font-style: italic;
+  color: var(--accent);
+  border-top: 1px solid var(--line);
+}
+
+.activity::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 30%;
+  height: 2px;
+  background: var(--accent);
+  animation: sweep 1.4s ease-in-out infinite;
+}
+
+@keyframes sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(340%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .activity::after {
+    width: 100%;
+    opacity: 0.4;
+    animation: none;
+  }
+}
+
+.notice.info {
+  border-color: var(--accent);
+}
+
+.story-action {
+  align-self: flex-start;
 }

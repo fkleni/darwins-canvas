@@ -28,3 +28,16 @@ export function evolveBlockedReason(creature: Creature): string | null {
   if (creature.story_pending) return "This specimen is still waiting for its story.";
   return null;
 }
+
+/** A new lineage with the creature added at the end (parents always come first). */
+export function appendCreature(lineage: Lineage, creature: Creature): Lineage {
+  return { ...lineage, creatures: [...lineage.creatures, creature] };
+}
+
+/** A new lineage in which the creature with the same id is replaced. */
+export function replaceCreature(lineage: Lineage, creature: Creature): Lineage {
+  return {
+    ...lineage,
+    creatures: lineage.creatures.map((existing) => (existing.id === creature.id ? creature : existing)),
+  };
+}

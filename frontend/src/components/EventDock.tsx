@@ -12,6 +12,9 @@ interface EventDockProps {
   target: Creature | null;
   busy: boolean;
   onEvolve: (request: EvolveRequest) => void;
+  error: string | null;
+  onReload: () => void;
+  cooldown: number; // seconds left of a rate limit, 0 when free
 }
 
 interface SliderRowProps {
@@ -47,7 +50,7 @@ function SliderRow({ parameter, value, disabled, onChange }: SliderRowProps) {
   );
 }
 
-export function EventDock({ info, target, busy, onEvolve }: EventDockProps) {
+export function EventDock({ info, error, onReload, target, busy, cooldown, onEvolve }: EventDockProps) {
   const [open, setOpen] = useState(true);
   const [values, setValues] = useState<Record<string, number>>({});
   const [presetId, setPresetId] = useState<string | null>(null);
@@ -55,7 +58,16 @@ export function EventDock({ info, target, busy, onEvolve }: EventDockProps) {
   if (info === null) {
     return (
       <footer className="dock">
-        <p className="muted">Loading the event catalogue…</p>
+        {error === null ? (
+          <p className="muted">Loading the event catalogue…</p>
+        ) : (
+          <p className="muted">
+            {error}{" "}
+            <button className="dock-clear" onClick={onReload}>
+              Try again
+            </button>
+          </p>
+        )}
       </footer>
     );
   }
@@ -67,7 +79,7 @@ export function EventDock({ info, target, busy, onEvolve }: EventDockProps) {
 
   const request = buildRequest(current, parameters, presetId, presets);
   const blocked = target === null ? "Nothing is selected." : evolveBlockedReason(target);
-  const canEvolve = request !== null && blocked === null && !busy;
+  const canEvolve = request !== null && blocked === null && !busy && cooldown === 0;
   const activePresetId = request !== null && "event_id" in request ? request.event_id : null;
 
   function choosePreset(preset: Preset) {
@@ -126,7 +138,7 @@ export function EventDock({ info, target, busy, onEvolve }: EventDockProps) {
                 title={blocked ?? undefined}
                 onClick={() => request !== null && onEvolve(request)}
               >
-                {busy ? "Evolving…" : "Evolve"}
+                {busy ? "Evolving…" : cooldown > 0 ? `Wait ${cooldown}s` : "Evolve"}
               </button>
               <button className="dock-clear" onClick={clear} disabled={busy}>
                 Clear

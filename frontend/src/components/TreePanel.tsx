@@ -44,6 +44,7 @@ export function TreePanel({ creatures, selectedId, imageUrl, onSelect }: TreePan
           imageUrl: imageUrl(creature.image_url),
           onPath: path.has(creature.id),
           selected: creature.id === selectedId,
+          storyPending: creature.story_pending,
         },
       })),
     [creatures, positions, path, selectedId, imageUrl],

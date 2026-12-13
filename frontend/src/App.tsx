@@ -7,14 +7,24 @@ import { Header } from "./components/Header";
 import { TreePanel } from "./components/TreePanel";
 import { API_URL } from "./config";
 import { getSessionId } from "./session";
-import { useLineage } from "./useLineage";
+import { useRemainingSeconds } from "./useCountdown";
 import { useEventsInfo } from "./useEventsInfo";
+import { useLineage, type Activity } from "./useLineage";
+
+const ACTIVITY_TEXT: Record<Activity, string> = {
+  starting: "Opening a new universe…",
+  evolving: "Evolving the lineage. The archivist is observing the result…",
+  narrating: "The archivist is writing the story…",
+};
 
 export default function App() {
   const client = useMemo(() => new ApiClient(API_URL, getSessionId()), []);
-  const { state, busy, notice, startNew, select, retry, dismissNotice, evolve } = useLineage(client);
-  const eventsInfo = useEventsInfo(client);
+  const lineage = useLineage(client);
+  const { state, activity, notice, cooldownUntil } = lineage;
+  const events = useEventsInfo(client);
   const imageUrlFor = useCallback((path: string) => client.imageUrl(path), [client]);
+  const cooldown = useRemainingSeconds(cooldownUntil);
+  const busy = activity !== null;
 
   const creatures = state.phase === "ready" ? state.lineage.creatures : [];
   const selected =
@@ -26,13 +36,26 @@ export default function App() {
       ? null
       : (creatures.find((creature) => creature.id === selected.parent_id) ?? null);
 
+  let storyAction = null;
+  if (selected !== undefined && selected.story_pending) {
+    storyAction = {
+      label: activity === "narrating" ? "Writing…" : cooldown > 0 ? `Wait ${cooldown}s` : "Record the story",
+      disabled: busy || cooldown > 0,
+      onClick: () => void lineage.retryStory(selected.id),
+    };
+  }
+
   return (
     <div className="app">
-      <Header busy={busy} onNewUniverse={startNew} />
+      <Header
+        busy={busy}
+        activity={activity === null ? null : ACTIVITY_TEXT[activity]}
+        onNewUniverse={lineage.startNew}
+      />
       {notice !== null && (
-        <div className="notice" role="alert">
-          <span>{notice}</span>
-          <button className="notice-close" onClick={dismissNotice} aria-label="Dismiss">
+        <div className={`notice ${notice.tone}`} role={notice.tone === "error" ? "alert" : "status"}>
+          <span>{notice.text}</span>
+          <button className="notice-close" onClick={lineage.dismissNotice} aria-label="Dismiss">
             ×
           </button>
         </div>
@@ -42,7 +65,7 @@ export default function App() {
         {state.phase === "error" && (
           <div className="status-line">
             <p>{state.message}</p>
-            <button className="button" onClick={retry}>
+            <button className="button" onClick={lineage.retry}>
               Try again
             </button>
           </div>
@@ -53,22 +76,27 @@ export default function App() {
               creatures={creatures}
               selectedId={selected.id}
               imageUrl={imageUrlFor}
-              onSelect={select}
+              onSelect={lineage.select}
             />
             <CardPanel
-            creature={selected}
-            parent={parent}
-            parameters={eventsInfo?.parameters ?? []}
-            imageUrl={client.imageUrl(selected.image_url)} />
+              creature={selected}
+              parent={parent}
+              parameters={events.info?.parameters ?? []}
+              imageUrl={client.imageUrl(selected.image_url)}
+              storyAction={storyAction}
+            />
           </>
         )}
       </main>
       <EventDock
-        info={eventsInfo}
+        info={events.info}
+        error={events.error}
+        onReload={events.reload}
         target={selected ?? null}
         busy={busy}
+        cooldown={cooldown}
         onEvolve={(request) => {
-          if (selected !== undefined) void evolve(selected.id, request);
+          if (selected !== undefined) void lineage.evolve(selected.id, request);
         }}
       />
     </div>

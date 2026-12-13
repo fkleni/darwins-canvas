@@ -2,11 +2,18 @@ import type { Creature, ParameterInfo } from "../api/types";
 import { diffAgainstParent, type Direction } from "../diff";
 import { formatValue, humanize } from "../format";
 
+export interface StoryAction {
+  label: string;
+  disabled: boolean;
+  onClick: () => void;
+}
+
 interface CardPanelProps {
   creature: Creature;
   parent: Creature | null;
   parameters: ParameterInfo[];
   imageUrl: string;
+  storyAction: StoryAction | null;
 }
 
 function Arrow({ direction, tone }: { direction: Direction; tone?: "neutral" }) {
@@ -23,7 +30,7 @@ function storyText(creature: Creature): string {
   return "The unaltered ancestral form. Choose an event to begin the lineage.";
 }
 
-export function CardPanel({ creature, parent, parameters, imageUrl }: CardPanelProps) {
+export function CardPanel({ creature, parent, parameters, imageUrl, storyAction }: CardPanelProps) {
   const extinct = creature.status === "extinct";
   const diff = diffAgainstParent(creature, parent, parameters);
   const mutation = creature.mutation;
@@ -138,6 +145,11 @@ export function CardPanel({ creature, parent, parameters, imageUrl }: CardPanelP
 
       <h3 className="section-title">{extinct ? "Fossil record" : "Account"}</h3>
       <p className="story">{storyText(creature)}</p>
+      {storyAction !== null && (
+        <button className="button story-action" disabled={storyAction.disabled} onClick={storyAction.onClick}>
+          {storyAction.label}
+        </button>
+      )}
     </section>
   );
 }
